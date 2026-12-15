@@ -7,6 +7,7 @@ import OrderDetailPage from "./pages/OrderDetailPage.jsx";
 import MyServicesPage from "./pages/MyServicesPage.jsx";
 import ProviderPage from "./pages/ProviderPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 import { NotificationProvider, NotificationBell } from "./components/NotificationCenter.jsx";
 
 export default function App() {
@@ -54,7 +55,7 @@ export default function App() {
         <Route path="/pedidos/:id" element={<OrderDetailPage />} />
         <Route path="/servicos" element={<MyServicesPage />} />
         <Route path="/conta" element={<AccountPage />} />
-        <Route path="*" element={<HomePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
       {!eInicio && (

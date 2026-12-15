@@ -63,7 +63,9 @@ export default function OrderChat({ orderId, user }) {
 
   useEffect(() => {
     carregarMaisNovas();
-    const intervalo = setInterval(carregarMaisNovas, 5000);
+    const intervalo = setInterval(() => {
+      if (!document.hidden) carregarMaisNovas();
+    }, 5000);
     return () => clearInterval(intervalo);
   }, [orderId, user]);
 

@@ -54,7 +54,9 @@ export function NotificationProvider({ children }) {
       return;
     }
     carregar();
-    const intervalo = setInterval(carregar, 8000);
+    const intervalo = setInterval(() => {
+      if (!document.hidden) carregar();
+    }, 8000);
     return () => clearInterval(intervalo);
   }, [user]);
 

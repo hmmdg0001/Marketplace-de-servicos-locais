@@ -1,8 +1,10 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const connectDB = require('./config/db');
 const { initializeFirebase } = require('./config/firebase');
 
@@ -102,9 +104,33 @@ app.post('/api/upload/assinatura', limiteUpload);
   app.use('/api/agenda', require('./routes/agenda'));
   app.use('/api/admin', require('./routes/admin'));
 
-  // Rota raiz
+  // Produção: servir o frontend compilado quando frontend/dist existir.
+  const distPath = path.join(__dirname, 'frontend', 'dist');
+  const temDist = fs.existsSync(path.join(distPath, 'index.html'));
+  if (temDist) {
+    app.use(express.static(distPath));
+    app.get('*', (req, res, next) => {
+      if (req.path === '/api' || req.path.startsWith('/api/')) return next();
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  // Rotas /api desconhecidas respondem sempre JSON.
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Rota não encontrada' });
+  });
+
+  // Rota raiz (sem dist, mantém a resposta JSON histórica)
   app.get('/', (req, res) => {
     res.json({ message: 'Marketplace de Serviços Locais API' });
+  });
+
+  // Erros finais em JSON, nunca HTML.
+  app.use((erro, req, res, next) => {
+    if (res.headersSent) return next(erro);
+    console.error('Erro não tratado:', erro.message);
+    const estado = erro.status || erro.statusCode || 500;
+    res.status(estado).json({ error: estado < 500 ? erro.message : 'Erro interno do servidor' });
   });
 
   app.listen(PORT, () => {

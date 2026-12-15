@@ -1,4 +1,4 @@
-export const apiBase = "/api";
+export const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
 
 // O backend (ou o proxy) pode devolver corpo vazio em caso de erro.
 export async function readJson(res) {
