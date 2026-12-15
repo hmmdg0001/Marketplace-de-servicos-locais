@@ -239,20 +239,35 @@ export default function HomePage() {
     setSearchParams(params);
   }
 
+  function rolarParaResultados() {
+    const seccao = document.getElementById("resultados");
+    if (!seccao) return;
+    const reduzMovimento = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    seccao.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "start" });
+  }
+
   function pesquisar(event) {
     event.preventDefault();
     atualizarParametros({ q: formQ.trim(), zona: formZona, page: undefined });
-    document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
+    rolarParaResultados();
   }
 
   function pesquisarPopular(termo) {
     setFormQ(termo);
     atualizarParametros({ q: termo, page: undefined });
-    document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
+    rolarParaResultados();
   }
 
   function escolherCategoria(slug) {
     atualizarParametros({ categoria: slug || undefined, page: undefined });
+    rolarParaResultados();
+  }
+
+  function mudarPagina(novaPagina) {
+    const seccao = document.getElementById("resultados");
+    const utilizadorAbaixo = seccao ? seccao.getBoundingClientRect().top < 0 : false;
+    atualizarParametros({ page: novaPagina });
+    if (utilizadorAbaixo) rolarParaResultados();
   }
 
   function limparFiltros() {
@@ -407,7 +422,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="catalogo" className="bg-brand-mist py-16 md:py-20">
+      <section id="resultados" className="scroll-mt-24 bg-brand-mist py-16 md:py-20">
         <div className="container">
           <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
             <aside className="hidden lg:block" aria-label="Filtros do catálogo">
@@ -464,11 +479,11 @@ export default function HomePage() {
 
               {resultado.pages > 1 && (
                 <nav className="mt-10 flex items-center justify-center gap-4" aria-label="Paginação">
-                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => atualizarParametros({ page: page - 1 })}>
+                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => mudarPagina(page - 1)}>
                     Anterior
                   </Button>
                   <span className="text-sm text-brand-muted">Página {page} de {resultado.pages}</span>
-                  <Button type="button" variant="outline" size="sm" disabled={page >= resultado.pages} onClick={() => atualizarParametros({ page: page + 1 })}>
+                  <Button type="button" variant="outline" size="sm" disabled={page >= resultado.pages} onClick={() => mudarPagina(page + 1)}>
                     Seguinte
                   </Button>
                 </nav>
