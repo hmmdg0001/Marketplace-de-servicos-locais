@@ -54,11 +54,19 @@ export default function OrderChat({ orderId, user }) {
         body: JSON.stringify({ texto: limpo }),
       });
       const data = await readJson(res);
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao enviar mensagem"));
+      if (!res.ok) {
+        const erro = new Error(apiErrorMessage(res, data, "Erro ao enviar mensagem"));
+        erro.code = data?.code;
+        throw erro;
+      }
       setTexto("");
       await carregar();
     } catch (err) {
-      setErro(err.message || "Erro ao enviar mensagem.");
+      setErro(
+        err.code === "EMAIL_NAO_VERIFICADO"
+          ? "Verifica o teu email antes de continuar. Vai à página da tua conta para verificar o email."
+          : err.message || "Erro ao enviar mensagem."
+      );
     } finally {
       setEnviando(false);
     }

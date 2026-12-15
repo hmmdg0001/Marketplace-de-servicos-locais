@@ -45,10 +45,20 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
           body: JSON.stringify({ pasta: "servicos" }),
         });
         const data = await readJson(res);
-        if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao preparar o upload de imagens"));
+        if (!res.ok) {
+          const erro = new Error(apiErrorMessage(res, data, "Erro ao preparar o upload de imagens"));
+          erro.code = data?.code;
+          throw erro;
+        }
         if (!cancelado) setConfig(data);
       } catch (err) {
-        if (!cancelado) setErro(err.message || "Erro ao preparar o upload de imagens.");
+        if (!cancelado) {
+          setErro(
+            err.code === "EMAIL_NAO_VERIFICADO"
+              ? "Verifica o teu email antes de continuar. Vai à página da tua conta para verificar o email."
+              : err.message || "Erro ao preparar o upload de imagens."
+          );
+        }
       }
     })();
     return () => {
@@ -179,11 +189,19 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
         }
       );
       const data = await readJson(res);
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao guardar o serviço"));
+      if (!res.ok) {
+        const erro = new Error(apiErrorMessage(res, data, "Erro ao guardar o serviço"));
+        erro.code = data?.code;
+        throw erro;
+      }
 
       onSaved(data);
     } catch (err) {
-      setErro(err.message || "Erro ao guardar o serviço.");
+      setErro(
+        err.code === "EMAIL_NAO_VERIFICADO"
+          ? "Verifica o teu email antes de continuar. Vai à página da tua conta para verificar o email."
+          : err.message || "Erro ao guardar o serviço."
+      );
     } finally {
       setBusy(false);
     }

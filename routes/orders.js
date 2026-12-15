@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 const { requireAuth } = require('../config/firebase');
+const { requireEmailVerified } = require('../middleware/roles');
 const Order = require('../models/order');
 const Service = require('../models/service');
 const ProviderProfile = require('../models/providerProfile');
@@ -146,7 +147,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // POST /api/orders - Criar pedido para um serviço publicado.
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
   try {
     const body = req.body || {};
     const servicoId = body.servicoId;
@@ -473,7 +474,7 @@ router.get('/:id/mensagens', requireAuth, async (req, res) => {
 });
 
 // POST /api/orders/:id/mensagens - Enviar mensagem no pedido.
-router.post('/:id/mensagens', requireAuth, async (req, res) => {
+router.post('/:id/mensagens', requireAuth, requireEmailVerified, async (req, res) => {
   try {
     const pedido = await pedidoDoParticipante(req);
     if (!pedido) return res.status(404).json({ error: 'Pedido não encontrado ou sem acesso' });

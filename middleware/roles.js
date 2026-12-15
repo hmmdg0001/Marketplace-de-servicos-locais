@@ -46,4 +46,26 @@ const requireAdminOrOwner = (getOwnerId) => async (req, res, next) => {
   }
 };
 
-module.exports = { requireAdmin, requireAdminOrOwner };
+// Exige email verificado (claim email_verified); administradores ficam isentos.
+const requireEmailVerified = async (req, res, next) => {
+  try {
+    if (!req.user?.uid) {
+      return res.status(401).json({ error: 'Autenticação obrigatória' });
+    }
+
+    if (req.user.email_verified === true) return next();
+
+    const dbUser = await User.findOne({ uid: req.user.uid }).select('role').lean();
+    if (dbUser?.role === 'admin') return next();
+
+    return res.status(403).json({
+      error: 'Verifica o teu email antes de continuar.',
+      code: 'EMAIL_NAO_VERIFICADO',
+    });
+  } catch (error) {
+    console.error('Erro a verificar email:', error.message);
+    res.status(500).json({ error: 'Erro ao verificar permissões' });
+  }
+};
+
+module.exports = { requireAdmin, requireAdminOrOwner, requireEmailVerified };

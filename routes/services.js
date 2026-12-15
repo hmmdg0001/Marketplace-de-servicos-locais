@@ -2,7 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 const { requireAuth } = require('../config/firebase');
-const { requireAdminOrOwner } = require('../middleware/roles');
+const { requireAdminOrOwner, requireEmailVerified } = require('../middleware/roles');
 const Service = require('../models/service');
 const Category = require('../models/category');
 const ProviderProfile = require('../models/providerProfile');
@@ -268,7 +268,7 @@ router.get('/:id/avaliacoes', async (req, res) => {
 
 // POST /api/services - Publicar serviço.
 // Publicar um serviço ativa automaticamente o perfil de prestador da conta.
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
   try {
     const body = req.body || {};
     const titulo = String(body.titulo ?? body.title ?? '').trim();
@@ -327,6 +327,7 @@ router.post('/', requireAuth, async (req, res) => {
 router.put(
   '/:id',
   requireAuth,
+  requireEmailVerified,
   requireAdminOrOwner(async (req) => {
     if (!mongoose.isValidObjectId(req.params.id)) return null;
     const servico = await Service.findById(req.params.id).select('prestadorId');
