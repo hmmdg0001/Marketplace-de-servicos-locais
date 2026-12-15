@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { auth } from "../firebase.js";
 import {
   ArrowRight,
   CheckCircle2,
@@ -104,6 +106,16 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [formQ, setFormQ] = useState(q);
   const [formZona, setFormZona] = useState(zona);
+  const [authUser, setAuthUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setAuthUser(currentUser);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     fetch(`${apiBase}/categories`)
@@ -177,18 +189,55 @@ export default function HomePage() {
             servi<span className="text-brand-purple">perto</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm sm:gap-3" aria-label="Navegação principal">
-            <Link
-              to="/servicos"
-              className="hidden rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist md:inline-flex"
-            >
-              Juntar como profissional
-            </Link>
-            <Link to="/conta" className="rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist">
-              Entrar
-            </Link>
-            <Button asChild size="sm" className="bg-brand-purple hover:bg-brand-purpleDark">
-              <Link to="/conta">Registar</Link>
-            </Button>
+            {authReady && !authUser && (
+              <>
+                <Link
+                  to="/servicos"
+                  className="hidden rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist md:inline-flex"
+                >
+                  Juntar como profissional
+                </Link>
+                <Link to="/conta" className="rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist">
+                  Entrar
+                </Link>
+                <Button asChild size="sm" className="bg-brand-purple hover:bg-brand-purpleDark">
+                  <Link to="/conta">Registar</Link>
+                </Button>
+              </>
+            )}
+            {authUser && (
+              <>
+                <Link to="/pedidos" className="rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist">
+                  Os meus pedidos
+                </Link>
+                <Link
+                  to="/servicos"
+                  className="hidden rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist md:inline-flex"
+                >
+                  Os meus serviços
+                </Link>
+                <Link
+                  to="/conta"
+                  className="max-w-[160px] truncate rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist"
+                >
+                  {authUser.displayName?.trim() || authUser.email?.split("@")[0] || "A minha conta"}
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await signOut(auth);
+                    } catch (erro) {
+                      console.error("Erro ao terminar sessão:", erro);
+                    }
+                  }}
+                >
+                  Sair
+                </Button>
+              </>
+            )}
             <NotificationBell />
           </nav>
         </div>
