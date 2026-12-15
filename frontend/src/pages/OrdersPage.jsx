@@ -5,7 +5,7 @@ import { ArrowRight, CalendarDays, ClipboardList, Clock3, MapPin } from "lucide-
 import { auth } from "../firebase.js";
 import { apiBase, readJson, formatPrice, formatDate, formatDateTime } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
-import { BadgeEstado } from "../components/ui/badge.jsx";
+import { Badge, BadgeEstado } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
 import EmptyState from "../components/ui/empty-state.jsx";
 

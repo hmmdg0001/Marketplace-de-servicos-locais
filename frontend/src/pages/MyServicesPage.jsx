@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { ArrowRight, BriefcaseBusiness, Plus } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Plus, X } from "lucide-react";
 import { auth } from "../firebase.js";
 import { apiBase, readJson, apiErrorMessage } from "../lib/api.js";
 import ServiceForm from "../components/ServiceForm.jsx";
 import ServiceCard from "../components/ServiceCard.jsx";
 import { Button } from "../components/ui/button.jsx";
+import { Badge } from "../components/ui/badge.jsx";
 import EmptyState from "../components/ui/empty-state.jsx";
 
 export default function MyServicesPage() {
@@ -157,7 +158,7 @@ export default function MyServicesPage() {
             }}
             disabled={busy}
           >
-            {formulario && !formulario.servico ? <><Trash2 className="h-4 w-4" /> Cancelar</> : <><Plus className="h-4 w-4" /> Criar novo serviço</>}
+            {formulario && !formulario.servico ? <><X className="h-4 w-4" /> Cancelar</> : <><Plus className="h-4 w-4" /> Criar novo serviço</>}
           </Button>
         </div>
 

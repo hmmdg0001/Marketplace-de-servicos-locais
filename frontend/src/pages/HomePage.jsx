@@ -282,8 +282,8 @@ export default function HomePage() {
   return (
     <div className="bg-white font-sans text-brand-ink [&_a]:no-underline">
       <section className="border-b border-brand-line bg-white">
-        <div className="container mx-auto max-w-3xl px-5 py-16 text-center md:py-20">
-          <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-brand-ink md:text-5xl">
+        <div className="container mx-auto max-w-4xl px-5 py-16 text-center md:py-20">
+          <h1 className="text-balance font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-brand-ink md:text-5xl">
             Encontra profissionais perto de ti
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-brand-muted md:text-lg">
