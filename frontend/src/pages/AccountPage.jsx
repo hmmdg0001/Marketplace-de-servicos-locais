@@ -370,16 +370,18 @@ export default function AccountPage() {
   return (
     <div className="min-h-screen bg-brand-mist px-5 py-10 font-sans text-brand-ink [&_a]:no-underline">
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[.9fr_1.1fr]">
-        <div className="flex flex-col justify-between rounded-3xl bg-brand-navy p-8 text-white md:p-10">
+        <div className="flex flex-col rounded-3xl bg-brand-navy p-8 text-white md:p-10 lg:self-start">
           <div>
-            <Badge variant="outline" className="border-white/25 bg-white/10 text-white">
-              {autenticado ? "A minha conta" : "A comunidade começa aqui"}
-            </Badge>
-            <h1 className="mt-6 font-display text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl">
+            {!autenticado && (
+              <Badge variant="outline" className="border-white/25 bg-white/10 text-white">
+                A comunidade começa aqui
+              </Badge>
+            )}
+            <h1 className={`${autenticado ? "" : "mt-6 "}font-display text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl`}>
               {autenticado ? (
-                <>Olá, <span className="text-sky-300">{displayName || "bem-vindo/a"}</span>.</>
+                <>Olá, <span className="text-[#C4B5FD]">{displayName || "bem-vindo/a"}</span>.</>
               ) : (
-                <>Há sempre alguém <span className="text-sky-300">perto</span> que sabe ajudar.</>
+                <>Há sempre alguém <span className="text-[#C4B5FD]">perto</span> que sabe ajudar.</>
               )}
             </h1>
             <p className="mt-5 max-w-md leading-relaxed text-white/70">
@@ -391,9 +393,6 @@ export default function AccountPage() {
 
           {autenticado ? (
             <div className="mt-10 grid gap-3">
-              <Button asChild variant="outline" className="justify-start border-white/25 bg-white text-brand-navy hover:bg-white/90">
-                <a href="/servicos"><BriefcaseBusiness className="h-4 w-4" /> Os meus serviços</a>
-              </Button>
               <Button asChild variant="outline" className="justify-start border-white/25 bg-white text-brand-navy hover:bg-white/90">
                 <a href="/pedidos"><ClipboardList className="h-4 w-4" /> Serviços que pedi</a>
               </Button>
@@ -407,7 +406,7 @@ export default function AccountPage() {
             <div className="mt-10 flex items-center gap-4 rounded-2xl bg-white/10 p-5">
               <div className="flex -space-x-2" aria-hidden="true">
                 {["m", "j", "r", "+"].map((letra) => (
-                  <span key={letra} className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-brand-navy bg-sky-200 text-xs font-bold text-brand-navy">
+                  <span key={letra} className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-brand-navy bg-brand-primarySoft text-xs font-bold text-brand-primaryHover">
                     {letra}
                   </span>
                 ))}
@@ -441,7 +440,14 @@ export default function AccountPage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {role === "admin" && <Badge>Administrador</Badge>}
                   {profile?.provider && <Badge variant="success"><CheckCircle2 className="h-3.5 w-3.5" /> Prestador</Badge>}
-                  {!emailVerified && <Badge variant="outline">Email por verificar</Badge>}
+                  {!emailVerified && (
+                    <>
+                      <Badge variant="outline">Email por verificar</Badge>
+                      <Button type="button" size="sm" variant="outline" onClick={handleSendVerification} disabled={busy}>
+                        {busy ? "A enviar…" : "Reenviar verificação"}
+                      </Button>
+                    </>
+                  )}
                   {emailVerified && <Badge variant="success"><CheckCircle2 className="h-3.5 w-3.5" /> Email verificado</Badge>}
                 </div>
 
@@ -473,7 +479,7 @@ export default function AccountPage() {
                       <Settings2 className="h-4 w-4" /> Minhas definições
                     </Button>
                     <Button asChild variant="outline" className="justify-start">
-                      <a href="/servicos"><BriefcaseBusiness className="h-4 w-4" /> Criar serviço</a>
+                      <a href="/servicos"><BriefcaseBusiness className="h-4 w-4" /> Os meus serviços</a>
                     </Button>
                     <Button type="button" variant="outline" onClick={handleSignOut} disabled={busy} className="justify-start">
                       <LogOut className="h-4 w-4" /> {busy ? "A terminar sessão…" : "Terminar sessão"}

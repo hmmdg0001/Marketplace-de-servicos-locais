@@ -281,12 +281,12 @@ export default function HomePage() {
 
   return (
     <div className="bg-white font-sans text-brand-ink [&_a]:no-underline">
-      <section className="border-b border-brand-line bg-white">
-        <div className="container mx-auto max-w-4xl px-5 py-16 text-center md:py-20">
+      <section className="border-b border-brand-line bg-brand-primarySoft">
+        <div className="container mx-auto max-w-4xl px-5 py-10 text-center md:py-14">
           <h1 className="text-balance font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-brand-ink md:text-5xl">
             Encontra profissionais perto de ti
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-brand-muted md:text-lg">
+          <p className="mx-auto mt-4 max-w-lg text-balance text-base leading-relaxed text-brand-muted md:text-lg">
             Compara avaliações e preços de profissionais locais e pede um orçamento em poucos minutos.
           </p>
 
@@ -356,11 +356,11 @@ export default function HomePage() {
               return (
                 <button key={item._id} type="button" onClick={() => escolherCategoria(item.slug)} className="text-left" aria-pressed={ativa}>
                   <span
-                    className={`flex min-h-[132px] flex-col gap-3 rounded-2xl border bg-white p-5 transition-colors ${
-                      ativa ? "border-brand-primary bg-brand-primarySoft" : "border-brand-line hover:border-brand-primary/50 hover:bg-brand-mist"
+                    className={`flex min-h-[108px] flex-col gap-2.5 rounded-2xl border bg-white p-4 transition-colors ${
+                      ativa ? "border-brand-primary bg-brand-primarySoft" : "border-brand-line hover:border-brand-primary/60 hover:bg-brand-mist"
                     }`}
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-primarySoft text-brand-primary">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-primarySoft text-brand-primary">
                       <Icone className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="font-display text-base font-bold text-brand-ink">{item.nome}</span>

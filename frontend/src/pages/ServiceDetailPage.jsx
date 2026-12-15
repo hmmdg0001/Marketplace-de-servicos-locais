@@ -10,6 +10,7 @@ import {
   MapPin,
   ShieldCheck,
   Star,
+  Tag,
 } from "lucide-react";
 import { auth } from "../firebase.js";
 import { apiBase, readJson, apiErrorMessage, formatPrice, formatDate } from "../lib/api.js";
@@ -357,6 +358,27 @@ export default function ServiceDetailPage() {
               )}
             </div>
 
+            {!showForm && (
+              <ul className="mt-6 space-y-3 border-t border-brand-line pt-5 text-sm">
+                {(service.zona || service.prestador?.zona) && (
+                  <li className="flex items-center justify-between gap-4">
+                    <span className="inline-flex items-center gap-2 text-brand-muted"><MapPin className="h-4 w-4 text-brand-primary" aria-hidden="true" /> Zona</span>
+                    <span className="font-semibold text-brand-ink">{service.zona || service.prestador?.zona}</span>
+                  </li>
+                )}
+                <li className="flex items-center justify-between gap-4">
+                  <span className="inline-flex items-center gap-2 text-brand-muted"><Star className="h-4 w-4 fill-brand-star text-brand-star" aria-hidden="true" /> Avaliação do prestador</span>
+                  <span className="font-semibold text-brand-ink">
+                    {totalAvaliacoes > 0 ? `${media.toFixed(1)}/5 (${totalAvaliacoes} avaliações)` : "Sem avaliações"}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between gap-4">
+                  <span className="inline-flex items-center gap-2 text-brand-muted"><Tag className="h-4 w-4 text-brand-primary" aria-hidden="true" /> Categoria</span>
+                  <span className="font-semibold text-brand-ink">{service.categoria?.nome || "Serviço"}</span>
+                </li>
+              </ul>
+            )}
+
             {user && !proprio && service.ativo && showForm && (
               <Card className="mt-6 p-6">
                 <h2 className="font-display text-xl font-bold text-brand-navy">Enviar pedido ao prestador</h2>
@@ -502,10 +524,6 @@ export default function ServiceDetailPage() {
               <div>
                 <h2 className="font-display text-xl font-bold text-brand-navy">Sobre o prestador</h2>
                 <p className="mt-3 max-w-2xl leading-relaxed text-brand-muted">{service.prestador.bio}</p>
-                <p className="mt-3 text-sm text-brand-muted">
-                  {service.prestador.nome} · {service.prestador.zona}
-                  {totalAvaliacoes > 0 ? ` · ${media.toFixed(1)}/5` : ""}
-                </p>
               </div>
               <Button asChild variant="outline" size="sm">
                 <Link to={`/prestador/${service.prestador?.uid || ""}`}>Ver perfil completo <ArrowRight className="h-4 w-4" /></Link>
