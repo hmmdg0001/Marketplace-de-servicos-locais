@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, MapPin, ShieldCheck, Star } from "lucide-react";
-import { apiBase, readJson, formatPrice, formatDate } from "../lib/api.js";
+import { apiBase, readJson, formatDate } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
+import ServiceCard from "../components/ServiceCard.jsx";
 
 function Estrelas({ nota }) {
   return (
-    <span className="inline-flex items-center gap-0.5 text-amber-500" aria-label={`${nota} de 5`}>
+    <span className="inline-flex items-center gap-0.5 text-brand-star" aria-label={`${nota} de 5`}>
       {Array.from({ length: nota }).map((_, i) => (
         <Star key={i} className="h-4 w-4 fill-current" />
       ))}
@@ -125,25 +126,7 @@ export default function ProviderPage() {
             <h2 className="font-display text-2xl font-extrabold text-brand-navy md:text-3xl">Serviços de {nome}</h2>
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {servicos.map((servico) => (
-                <Card key={servico._id} className="flex flex-col overflow-hidden transition-all hover:-translate-y-1 hover:shadow-lift">
-                  <img
-                    src={servico.imagens?.[0] || "https://res.cloudinary.com/agd59hox/image/upload/c_fill,w_640,h_420,q_auto/serviperto/catalogo/limpeza-casa.jpg"}
-                    alt=""
-                    className="h-40 w-full object-cover"
-                    loading="lazy"
-                  />
-                  <CardContent className="flex flex-1 flex-col gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-primary">{servico.categoria?.nome || "Serviço"}</span>
-                    <h3 className="font-display text-base font-bold text-brand-navy">{servico.titulo}</h3>
-                    <p className="text-sm text-brand-muted"><MapPin className="inline h-3.5 w-3.5" /> {servico.zona || zona}</p>
-                    <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                      <strong className="font-display text-brand-navy">{formatPrice(servico.preco)}</strong>
-                      <Button asChild size="sm">
-                        <Link to={`/servico/${servico._id}`}>Ver serviço</Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                <ServiceCard key={servico._id} servico={servico} acao="Ver serviço" />
               ))}
             </div>
           </section>

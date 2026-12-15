@@ -43,10 +43,3 @@ export function formatDateTime(value) {
   });
 }
 
-// "Em execução" -> "em-execucao" (classe CSS do estado).
-export function estadoClasse(estado) {
-  const semAcentos = String(estado || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-  return `estado-${semAcentos.toLowerCase().replace(/\s+/g, "-")}`;
-}

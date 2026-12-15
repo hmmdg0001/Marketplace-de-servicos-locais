@@ -136,7 +136,7 @@ export default function OrderChat({ orderId, user }) {
               return (
                 <div
                   key={mensagem._id}
-                  className={`max-w-[80%] rounded-2xl p-4 ${propria ? "ml-auto bg-primary/10" : "bg-brand-mist"}`}
+                  className={`max-w-[80%] rounded-2xl p-4 ${propria ? "ml-auto bg-brand-primarySoft" : "bg-slate-100"}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <strong className="text-brand-navy">{propria ? "Tu" : mensagem.remetenteNome}</strong>

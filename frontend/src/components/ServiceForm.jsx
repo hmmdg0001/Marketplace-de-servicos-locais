@@ -4,7 +4,7 @@ import { apiBase, readJson, apiErrorMessage } from "../lib/api.js";
 import { PORTUGAL_CITIES } from "../data/cities.js";
 import { Button } from "./ui/button.jsx";
 import { Card, CardContent } from "./ui/card.jsx";
-import { Input } from "./ui/input.jsx";
+import { Input, Select, Textarea } from "./ui/input.jsx";
 
 const MAX_IMAGENS = 6;
 const urlUpload = (cloudName) => `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
@@ -252,8 +252,40 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
       </h2>
 
       <form onSubmit={guardar} className="mt-6 space-y-5">
+        <h3 className="font-display text-base font-bold text-brand-ink">Básico</h3>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className={rotulo}>
+            Título do serviço
+            <Input type="text" maxLength={120} value={valores.titulo} onChange={(event) => campo("titulo", event.target.value)} className={campoClasse} required />
+          </label>
+          <label className={rotulo}>
+            Descrição
+            <Input type="text" maxLength={3000} value={valores.descricao} onChange={(event) => campo("descricao", event.target.value)} placeholder="Descreve o serviço" className={campoClasse} />
+          </label>
+          <label className={rotulo}>
+            Categoria
+            <Select value={valores.categoriaId} onChange={(event) => campo("categoriaId", event.target.value)} className={campoClasse} required>
+              <option value="" disabled>Escolhe a categoria</option>
+              {categories.map((categoria) => (
+                <option key={categoria._id} value={categoria._id}>{categoria.icone} {categoria.nome}</option>
+              ))}
+            </Select>
+          </label>
+          <label className={`${rotulo} sm:col-span-2`}>
+            Localização
+            <Select value={valores.zona} onChange={(event) => campo("zona", event.target.value)} className={campoClasse} required>
+              <option value="" disabled>Escolhe a tua cidade</option>
+              {PORTUGAL_CITIES.map((group) => (
+                <optgroup key={group.district} label={group.district}>
+                  {group.cities.map((city) => <option key={city} value={city}>{city}</option>)}
+                </optgroup>
+              ))}
+            </Select>
+          </label>
+        </div>
+
         <div>
-          <span className={rotulo}>Fotografias (máx. {MAX_IMAGENS})</span>
+          <span className="font-display text-base font-bold text-brand-ink">Fotografias (máx. {MAX_IMAGENS})</span>
           <input
             type="file"
             ref={inputRef}
@@ -288,53 +320,22 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
           )}
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className={rotulo}>
-            Título do serviço
-            <Input type="text" maxLength={120} value={valores.titulo} onChange={(event) => campo("titulo", event.target.value)} className={campoClasse} required />
-          </label>
-          <label className={rotulo}>
-            Descrição
-            <Input type="text" maxLength={3000} value={valores.descricao} onChange={(event) => campo("descricao", event.target.value)} placeholder="Descreve o serviço" className={campoClasse} />
-          </label>
-          <label className={rotulo}>
-            Categoria
-            <select value={valores.categoriaId} onChange={(event) => campo("categoriaId", event.target.value)} className={campoClasse} required>
-              <option value="" disabled>Escolhe a categoria</option>
-              {categories.map((categoria) => (
-                <option key={categoria._id} value={categoria._id}>{categoria.icone} {categoria.nome}</option>
-              ))}
-            </select>
-          </label>
-          <label className={rotulo}>
-            Preço (€)
-            <Input type="number" min="0" step="0.01" value={valores.preco} onChange={(event) => campo("preco", event.target.value)} placeholder="Ex: 29.90" className={campoClasse} required />
-          </label>
-          <label className={`${rotulo} sm:col-span-2`}>
-            Localização
-            <select value={valores.zona} onChange={(event) => campo("zona", event.target.value)} className={campoClasse} required>
-              <option value="" disabled>Escolhe a tua cidade</option>
-              {PORTUGAL_CITIES.map((group) => (
-                <optgroup key={group.district} label={group.district}>
-                  {group.cities.map((city) => <option key={city} value={city}>{city}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-        </div>
-
         <fieldset className="rounded-2xl border border-brand-line bg-brand-mist p-5">
-          <legend className="flex items-center gap-2 px-2 font-display text-sm font-bold text-brand-navy">
-            <Clock3 className="h-4 w-4 text-brand-purpleDark" /> Regras de tempo (duração)
+          <legend className="flex items-center gap-2 px-2 font-display text-sm font-bold text-brand-ink">
+            <Clock3 className="h-4 w-4 text-brand-primary" /> Preço e duração
           </legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={rotulo}>
+              Preço (€)
+              <Input type="number" min="0" step="0.01" value={valores.preco} onChange={(event) => campo("preco", event.target.value)} placeholder="Ex: 29.90" className={campoClasse} required />
+            </label>
+            <label className={rotulo}>
               Tipo de cálculo
-              <select value={regras.tipo} onChange={(event) => alterarRegra("tipo", event.target.value)} className={campoClasse}>
+              <Select value={regras.tipo} onChange={(event) => alterarRegra("tipo", event.target.value)} className={campoClasse}>
                 <option value="fixo">Fixo</option>
                 <option value="por_m2">Por área (m²)</option>
                 <option value="opcoes">Por opções</option>
-              </select>
+              </Select>
             </label>
             <label className={rotulo}>
               Tempo base (minutos)
@@ -349,7 +350,7 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
             {regras.tipo === "opcoes" && (
               <label className={`${rotulo} sm:col-span-2`}>
                 Opções (uma por linha: Nome=minutos extra)
-                <textarea rows={3} value={regras.opcoesTexto} onChange={(event) => alterarRegra("opcoesTexto", event.target.value)} placeholder={"Ligeiro=0\nSUV=20"} className={`${campoClasse} h-auto py-3`} required />
+                <Textarea rows={3} value={regras.opcoesTexto} onChange={(event) => alterarRegra("opcoesTexto", event.target.value)} placeholder={"Ligeiro=0\nSUV=20"} className={campoClasse} required />
               </label>
             )}
           </div>

@@ -15,19 +15,9 @@ import {
 import { auth } from "../firebase.js";
 import { apiBase, readJson, apiErrorMessage, formatPrice, formatDateTime } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
-import { Badge } from "../components/ui/badge.jsx";
+import { Badge, BadgeEstado } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
 import { Input } from "../components/ui/input.jsx";
-
-const COR_ESTADO = {
-  Submetido: "bg-sky-50 text-sky-700",
-  Aceite: "bg-indigo-50 text-indigo-700",
-  "Em execução": "bg-amber-50 text-amber-700",
-  "Aguarda confirmação": "bg-violet-50 text-violet-700",
-  "Concluído": "bg-emerald-50 text-emerald-700",
-  Recusado: "bg-red-50 text-red-700",
-  Cancelado: "bg-slate-100 text-slate-600",
-};
 
 function CategoriaForm({ categoria, onGuardar, onCancelar }) {
   const [nome, setNome] = useState(categoria?.nome || "");
@@ -364,9 +354,7 @@ export default function AdminPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge className={`border-transparent ${COR_ESTADO[pedido.estado] || "bg-brand-mist text-brand-muted"}`}>
-                        {pedido.estado}
-                      </Badge>
+                      <BadgeEstado estado={pedido.estado} />
                       <Button asChild size="sm" variant="outline"><Link to={`/pedidos/${pedido._id}`}>Ver</Link></Button>
                     </div>
                   </div>
