@@ -48,4 +48,19 @@ const requireAuth = async (req, res, next) => {
   }
 };
 
-module.exports = { initializeFirebase, verifyIdToken, requireAuth, admin };
+// Autenticação opcional: preenche req.user apenas com token válido; caso contrário continua anonimamente.
+const optionalAuth = async (req, res, next) => {
+  try {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    if (token) {
+      req.user = await admin.auth().verifyIdToken(token);
+    }
+  } catch (error) {
+    // Token inválido não bloqueia rotas públicas; apenas ignora a sessão.
+    req.user = undefined;
+  }
+  next();
+};
+
+module.exports = { initializeFirebase, verifyIdToken, requireAuth, optionalAuth, admin };

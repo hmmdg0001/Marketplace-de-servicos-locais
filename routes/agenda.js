@@ -1,14 +1,17 @@
 const express = require('express');
 const router = express.Router();
+const { optionalAuth } = require('../config/firebase');
 const Order = require('../models/order');
 const Slot = require('../models/slot');
 const { ESTADOS_BLOQUEIO, iniciosPossiveis } = require('../utils/agenda');
 
 // GET /api/agenda/slots?prestadorId=&data=YYYY-MM-DD&duracao=75
 // Devolve os inícios disponíveis para a duração pedida, dentro da janela 09–18h.
-router.get('/slots', async (req, res) => {
+// O uid do cliente nunca vem da query: com sessão válida, usa-se req.user.uid.
+router.get('/slots', optionalAuth, async (req, res) => {
   try {
-    const { prestadorId, data, clienteId } = req.query;
+    const { prestadorId, data } = req.query;
+    const clienteId = req.user?.uid;
     const duracao = Number(req.query.duracao);
 
     if (!prestadorId || !data) {

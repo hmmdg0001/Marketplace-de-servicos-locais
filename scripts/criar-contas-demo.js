@@ -2,9 +2,12 @@ require('dotenv').config();
 const { initializeFirebase, admin } = require('../config/firebase');
 const { providers } = require('../data/catalog');
 
-const SENHA_DEMO = 'Demo1234';
-
 async function main() {
+  const senhaDemo = process.env.DEMO_PASSWORD;
+  if (!senhaDemo || senhaDemo.length < 12) {
+    throw new Error('DEMO_PASSWORD em falta ou demasiado curto: define pelo menos 12 caracteres no ambiente (.env).');
+  }
+
   initializeFirebase();
 
   for (const provider of providers) {
@@ -12,7 +15,8 @@ async function main() {
     try {
       const existente = await admin.auth().getUserByEmail(email).catch(() => null);
       if (existente) {
-        console.log(`${email} — já existe (uid ${existente.uid})`);
+        await admin.auth().updateUser(existente.uid, { password: senhaDemo });
+        console.log(`${email} — já existia; palavra-passe atualizada (uid ${existente.uid})`);
         continue;
       }
 
@@ -21,7 +25,7 @@ async function main() {
         email,
         emailVerified: true,
         displayName: provider.nome,
-        password: SENHA_DEMO,
+        password: senhaDemo,
       });
       console.log(`${email} — criado (uid ${criado.uid})`);
     } catch (erro) {
@@ -29,7 +33,7 @@ async function main() {
     }
   }
 
-  console.log(`\nPalavra-passe das contas de demonstração: ${SENHA_DEMO}`);
+  console.log('\nContas de demonstração sincronizadas com DEMO_PASSWORD do ambiente.');
 }
 
 main().catch((erro) => {

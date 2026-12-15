@@ -126,14 +126,17 @@ router.put('/categorias/:id', async (req, res) => {
     if (req.body?.ordem !== undefined) atualizacoes.ordem = Number(req.body.ordem) || 0;
     if (req.body?.ativa !== undefined) atualizacoes.ativa = Boolean(req.body.ativa);
 
-    const conflito = await Category.findOne({
-      _id: { $ne: req.params.id },
-      $or: [
-        ...(atualizacoes.nome ? [{ nome: atualizacoes.nome }] : []),
-        ...(atualizacoes.slug ? [{ slug: atualizacoes.slug }] : []),
-      ],
-    });
-    if (conflito) return res.status(400).json({ error: 'Já existe outra categoria com esse nome ou slug' });
+    const condicoesConflito = [];
+    if (atualizacoes.nome) condicoesConflito.push({ nome: atualizacoes.nome });
+    if (atualizacoes.slug) condicoesConflito.push({ slug: atualizacoes.slug });
+
+    if (condicoesConflito.length > 0) {
+      const conflito = await Category.findOne({
+        _id: { $ne: req.params.id },
+        $or: condicoesConflito,
+      });
+      if (conflito) return res.status(400).json({ error: 'Já existe outra categoria com esse nome ou slug' });
+    }
 
     const categoria = await Category.findByIdAndUpdate(req.params.id, atualizacoes, {
       new: true,
@@ -233,7 +236,7 @@ router.get('/pedidos', async (req, res) => {
         _id: pedido._id,
         estado: pedido.estado,
         criadoEm: pedido.createdAt,
-        servicoTitulo: pedido.servicoId?.titulo || 'Serviço',
+        servicoTitulo: pedido.servicoId?.titulo || pedido.servicoTitulo || 'Serviço',
         clienteNome: nomePorUid.get(pedido.clienteId) || 'Cliente',
         prestadorNome: nomePorUid.get(pedido.prestadorId) || 'Prestador',
       }))

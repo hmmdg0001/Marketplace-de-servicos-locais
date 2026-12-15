@@ -7,6 +7,8 @@ const Service = require('../models/service');
 const Review = require('../models/review');
 const Order = require('../models/order');
 const Message = require('../models/message');
+const Slot = require('../models/slot');
+const Notification = require('../models/notification');
 
 // Junta os dados do utilizador com o perfil de prestador (se existir)
 // e com as estatísticas que aparecem na conta.
@@ -183,6 +185,10 @@ router.delete('/', requireAuth, async (req, res) => {
 
     await Promise.all([
       Review.deleteMany({ $or: [{ clienteId: uid }, { prestadorId: uid }] }),
+      Slot.deleteMany({ pedidoId: { $in: pedidoIds } }),
+      Notification.deleteMany({
+        $or: [{ userId: uid }, { pedidoId: { $in: pedidoIds } }],
+      }),
       Message.deleteMany({ pedidoId: { $in: pedidoIds } }),
       Order.deleteMany({ _id: { $in: pedidoIds } }),
       Service.deleteMany({ prestadorId: uid }),
@@ -210,9 +216,22 @@ router.delete('/', requireAuth, async (req, res) => {
     }
 
     await User.deleteOne({ uid });
-    await admin.auth().deleteUser(uid).catch((erro) => {
+
+    let erroFirebase = null;
+    try {
+      await admin.auth().deleteUser(uid);
+    } catch (erro) {
+      erroFirebase = erro;
       console.error('Erro ao apagar utilizador no Firebase:', erro.message);
-    });
+    }
+
+    if (erroFirebase) {
+      return res.status(207).json({
+        message:
+          'A conta foi eliminada parcialmente: os dados foram apagados, mas a conta no Firebase não foi removida. Contacta o suporte.',
+        parcial: true,
+      });
+    }
 
     res.json({ message: 'Conta e dados pessoais eliminados' });
   } catch (error) {

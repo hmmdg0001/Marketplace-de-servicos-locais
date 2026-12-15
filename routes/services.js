@@ -1,13 +1,16 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
-const { requireAuth } = require('../config/firebase');
-const { requireAdminOrOwner } = require('../middleware/roles');
+const { requireAuth, optionalAuth } = require('../config/firebase');
+const { requireAdminOrOwner, requireEmailVerified } = require('../middleware/roles');
+const { numeroEstrito, textoLimitado, validarImagens, normalizarRegrasTempo } = require('../utils/validacao');
+const { ESTADOS_BLOQUEIO } = require('../utils/agenda');
 const Service = require('../models/service');
 const Category = require('../models/category');
 const ProviderProfile = require('../models/providerProfile');
 const Review = require('../models/review');
 const User = require('../models/user');
+const Order = require('../models/order');
 const { calcularDuracao } = require('../utils/duracao');
 
 const MAX_LIMIT = 48;
@@ -19,30 +22,6 @@ function escapeRegex(text) {
 function numero(valor, fallback = 0) {
   const parsed = Number(valor);
   return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function normalizarRegrasTempo(valor) {
-  if (valor === undefined || valor === null) return undefined;
-  const tipo = String(valor.tipo || 'fixo');
-  if (!['fixo', 'por_m2', 'opcoes'].includes(tipo)) {
-    throw new Error('Tipo de regra de tempo inválido');
-  }
-  const regras = { tipo, tempo_base: numero(valor.tempo_base, 60) };
-  if (regras.tempo_base < 0) throw new Error('O tempo base não pode ser negativo');
-
-  if (tipo === 'por_m2') {
-    regras.fator = numero(valor.fator, 0);
-    if (regras.fator < 0) throw new Error('O fator não pode ser negativo');
-  }
-  if (tipo === 'opcoes') {
-    if (!valor.opcoes || typeof valor.opcoes !== 'object' || Object.keys(valor.opcoes).length === 0) {
-      throw new Error('Introduz pelo menos uma opção de duração');
-    }
-    regras.opcoes = Object.fromEntries(
-      Object.entries(valor.opcoes).map(([nome, minutos]) => [String(nome), numero(minutos, 0)])
-    );
-  }
-  return regras;
 }
 
 // Junta a categoria e o prestador a cada serviço, para o frontend não ter
@@ -90,19 +69,30 @@ async function resolverCategoria(valor) {
   return Category.findOne({ slug: String(valor).toLowerCase() });
 }
 
+async function eAdminReq(req) {
+  if (!req.user?.uid) return false;
+  const utilizador = await User.findOne({ uid: req.user.uid }).select('role').lean();
+  return utilizador?.role === 'admin';
+}
+
 // GET /api/services
 // - Com ?page= devolve { items, page, pages, total, limit } (catálogo).
 // - Sem ?page= devolve um array (compatível com "os meus serviços").
 // Filtros: q, categoria (slug ou id), zona, precoMax, userId, ativo, sort
-router.get('/', async (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   try {
     const paginado = req.query.page !== undefined || req.query.limit !== undefined;
     const filter = {};
 
     if (req.query.userId) {
       filter.prestadorId = req.query.userId;
-      if (req.query.ativo === 'true') filter.ativo = true;
-      if (req.query.ativo === 'false') filter.ativo = false;
+      const podeVerInativos = req.user?.uid === req.query.userId || (await eAdminReq(req));
+      if (podeVerInativos) {
+        if (req.query.ativo === 'true') filter.ativo = true;
+        if (req.query.ativo === 'false') filter.ativo = false;
+      } else {
+        filter.ativo = true;
+      }
     } else {
       filter.ativo = true;
       filter.categoriaId = { $ne: null };
@@ -126,7 +116,11 @@ router.get('/', async (req, res) => {
     }
 
     if (req.query.precoMax !== undefined && req.query.precoMax !== '') {
-      filter.preco = { $lte: numero(req.query.precoMax) };
+      try {
+        filter.preco = { $lte: numeroEstrito(req.query.precoMax, 'Preço máximo', { min: 0 }) };
+      } catch (erro) {
+        return res.status(400).json({ error: erro.message });
+      }
     }
 
     // Classificação mínima do prestador (avaliações verificadas).
@@ -192,7 +186,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/services/:id - Detalhe do serviço com categoria e prestador.
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ error: 'Serviço não encontrado' });
@@ -203,6 +197,11 @@ router.get('/:id', async (req, res) => {
       .lean();
 
     if (!servico) return res.status(404).json({ error: 'Serviço não encontrado' });
+
+    if (servico.ativo === false) {
+      const podeVer = req.user?.uid === servico.prestadorId || (await eAdminReq(req));
+      if (!podeVer) return res.status(404).json({ error: 'Serviço não encontrado' });
+    }
 
     const [detalhe] = await comPrestador([servico]);
     res.json(detalhe);
@@ -268,33 +267,33 @@ router.get('/:id/avaliacoes', async (req, res) => {
 
 // POST /api/services - Publicar serviço.
 // Publicar um serviço ativa automaticamente o perfil de prestador da conta.
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
   try {
     const body = req.body || {};
-    const titulo = String(body.titulo ?? body.title ?? '').trim();
-    const descricao = String(body.descricao ?? body.description ?? '').trim();
-    const zona = String(body.zona ?? body.location ?? '').trim();
-    const preco = numero(body.preco ?? body.price, 0);
-
-    if (!titulo) return res.status(400).json({ error: 'Título obrigatório' });
-    if (!zona) return res.status(400).json({ error: 'Localização obrigatória' });
-    if (preco < 0) return res.status(400).json({ error: 'O preço não pode ser negativo' });
-    if (!Array.isArray(body.imagens) || body.imagens.length === 0) {
-      return res.status(400).json({ error: 'Adiciona pelo menos uma fotografia antes de publicar' });
-    }
-
+    let titulo;
+    let descricao;
+    let zona;
+    let preco;
+    let imagens;
     let regrasTempo;
     try {
+      titulo = textoLimitado(body.titulo ?? body.title, 'Título', { max: 120, obrigatorio: true });
+      descricao = textoLimitado(body.descricao ?? body.description, 'Descrição', { max: 3000 });
+      zona = textoLimitado(body.zona ?? body.location, 'Localização', { max: 80, obrigatorio: true });
+      preco = numeroEstrito(body.preco ?? body.price, 'Preço', { min: 0, max: 100000 });
+      imagens = validarImagens(body.imagens);
       regrasTempo = normalizarRegrasTempo(body.regras_tempo) || { tipo: 'fixo', tempo_base: 60 };
     } catch (erro) {
-      return res.status(400).json({ error: erro.message });
+      return res.status(erro.statusCode || 400).json({ error: erro.message });
     }
 
-    const categoria = await resolverCategoria(body.categoriaId ?? body.categoria);
-    if ((body.categoriaId || body.categoria) && !categoria) {
-      return res.status(400).json({ error: 'Categoria inválida' });
+    const categoriaValor = body.categoriaId ?? body.categoria;
+    if (!categoriaValor) {
+      return res.status(400).json({ error: 'Categoria obrigatória' });
     }
-    if (categoria && !categoria.ativa) {
+    const categoria = await resolverCategoria(categoriaValor);
+    if (!categoria) return res.status(400).json({ error: 'Categoria inválida' });
+    if (!categoria.ativa) {
       return res.status(400).json({ error: 'Essa categoria está desativada' });
     }
 
@@ -312,7 +311,7 @@ router.post('/', requireAuth, async (req, res) => {
       preco,
       zona,
       ativo: body.ativo !== false,
-      imagens: Array.isArray(body.imagens) ? body.imagens.slice(0, 6) : [],
+      imagens,
       regras_tempo: regrasTempo,
     });
 
@@ -327,6 +326,7 @@ router.post('/', requireAuth, async (req, res) => {
 router.put(
   '/:id',
   requireAuth,
+  requireEmailVerified,
   requireAdminOrOwner(async (req) => {
     if (!mongoose.isValidObjectId(req.params.id)) return null;
     const servico = await Service.findById(req.params.id).select('prestadorId');
@@ -338,25 +338,19 @@ router.put(
       const atualizacoes = {};
 
       if (body.titulo !== undefined || body.title !== undefined) {
-        const titulo = String(body.titulo ?? body.title).trim();
-        if (!titulo) return res.status(400).json({ error: 'Título obrigatório' });
-        atualizacoes.titulo = titulo;
+        atualizacoes.titulo = textoLimitado(body.titulo ?? body.title, 'Título', { max: 120, obrigatorio: true });
       }
 
       if (body.descricao !== undefined || body.description !== undefined) {
-        atualizacoes.descricao = String(body.descricao ?? body.description).trim();
+        atualizacoes.descricao = textoLimitado(body.descricao ?? body.description, 'Descrição', { max: 3000 });
       }
 
       if (body.zona !== undefined || body.location !== undefined) {
-        const zona = String(body.zona ?? body.location).trim();
-        if (!zona) return res.status(400).json({ error: 'Localização obrigatória' });
-        atualizacoes.zona = zona;
+        atualizacoes.zona = textoLimitado(body.zona ?? body.location, 'Localização', { max: 80, obrigatorio: true });
       }
 
       if (body.preco !== undefined || body.price !== undefined) {
-        const preco = numero(body.preco ?? body.price, 0);
-        if (preco < 0) return res.status(400).json({ error: 'O preço não pode ser negativo' });
-        atualizacoes.preco = preco;
+        atualizacoes.preco = numeroEstrito(body.preco ?? body.price, 'Preço', { min: 0, max: 100000 });
       }
 
       if (body.categoriaId !== undefined || body.categoria !== undefined) {
@@ -368,13 +362,10 @@ router.put(
 
       if (body.ativo !== undefined) atualizacoes.ativo = Boolean(body.ativo);
 
-      if (Array.isArray(body.imagens)) atualizacoes.imagens = body.imagens.slice(0, 6);
+      if (body.imagens !== undefined) atualizacoes.imagens = validarImagens(body.imagens);
       if (body.regras_tempo !== undefined) {
-        try {
-          atualizacoes.regras_tempo = normalizarRegrasTempo(body.regras_tempo);
-        } catch (erro) {
-          return res.status(400).json({ error: erro.message });
-        }
+        const normalizadas = normalizarRegrasTempo(body.regras_tempo);
+        if (normalizadas) atualizacoes.regras_tempo = normalizadas;
       }
 
       const servico = await Service.findByIdAndUpdate(req.params.id, atualizacoes, {
@@ -385,6 +376,9 @@ router.put(
       if (!servico) return res.status(404).json({ error: 'Serviço não encontrado' });
       res.json(servico);
     } catch (error) {
+      if (error.statusCode) {
+        return res.status(error.statusCode).json({ error: error.message });
+      }
       console.error('Erro ao editar serviço:', error.message);
       res.status(500).json({ error: 'Erro ao editar serviço' });
     }
@@ -402,6 +396,20 @@ router.delete(
   }),
   async (req, res) => {
     try {
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ error: 'Serviço não encontrado' });
+      }
+
+      const pedidosAtivos = await Order.countDocuments({
+        servicoId: req.params.id,
+        estado: { $in: ESTADOS_BLOQUEIO },
+      });
+      if (pedidosAtivos > 0) {
+        return res.status(409).json({
+          error: 'Este serviço tem pedidos ativos. Desativa-o em vez de o apagar.',
+        });
+      }
+
       const deleted = await Service.findByIdAndDelete(req.params.id);
       if (!deleted) return res.status(404).json({ error: 'Serviço não encontrado' });
       res.json({ message: 'Serviço apagado', id: deleted._id });

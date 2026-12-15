@@ -139,11 +139,14 @@ export default function ServiceDetailPage() {
     try {
       const params = new URLSearchParams({
         prestadorId: service.prestador?.uid || service.prestadorId || "",
-        clienteId: user?.uid || "",
         data: dados.dataDesejada,
         duracao: String(minutos),
       });
-      const data = await fetch(`${apiBase}/agenda/slots?${params.toString()}`).then(readJson);
+      const headers = {};
+      if (user) {
+        headers.Authorization = `Bearer ${await user.getIdToken()}`;
+      }
+      const data = await fetch(`${apiBase}/agenda/slots?${params.toString()}`, { headers }).then(readJson);
       setSlots(Array.isArray(data.slots) ? data.slots : []);
     } catch (err) {
       setOrderError("Não foi possível carregar os horários.");
@@ -229,10 +232,18 @@ export default function ServiceDetailPage() {
         }),
       });
       const data = await readJson(res);
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao enviar pedido"));
+      if (!res.ok) {
+        const erro = new Error(apiErrorMessage(res, data, "Erro ao enviar pedido"));
+        erro.code = data?.code;
+        throw erro;
+      }
       navigate(`/pedidos/${data._id}`);
     } catch (err) {
-      setOrderError(err.message || "Erro ao enviar pedido.");
+      setOrderError(
+        err.code === "EMAIL_NAO_VERIFICADO"
+          ? "Verifica o teu email antes de continuar. Vai à página da tua conta para verificar o email."
+          : err.message || "Erro ao enviar pedido."
+      );
     } finally {
       setBusy(false);
     }
