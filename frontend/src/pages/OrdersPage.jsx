@@ -7,6 +7,7 @@ import { apiBase, readJson, formatPrice, formatDate } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
+import EmptyState from "../components/ui/empty-state.jsx";
 
 const ESTADOS = [
   "Submetido",
@@ -175,13 +176,18 @@ export default function OrdersPage() {
         {error && <p className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
         {!loading && !error && pedidosFiltrados.length === 0 && (
-          <div className="mt-6 rounded-2xl border border-dashed border-brand-line bg-white p-10 text-center text-sm text-brand-muted">
-            {estadoFiltro
-              ? `Não tens pedidos com o estado “${estadoFiltro}".`
-              : papel === "cliente"
-                ? "Ainda não fizeste pedidos. Explora o catálogo para encontrares um serviço."
-                : "Ainda não recebeste pedidos nos teus serviços."}
-          </div>
+          <EmptyState
+            icon={ClipboardList}
+            title="Sem pedidos"
+            text={
+              estadoFiltro
+                ? `Não tens pedidos com o estado “${estadoFiltro}".`
+                : papel === "cliente"
+                  ? "Ainda não fizeste pedidos. Explora o catálogo para encontrares um serviço."
+                  : "Ainda não recebeste pedidos nos teus serviços."
+            }
+            className="mt-6"
+          />
         )}
 
         <div className="mt-6 space-y-4">

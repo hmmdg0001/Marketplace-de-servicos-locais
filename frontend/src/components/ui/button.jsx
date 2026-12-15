@@ -4,22 +4,26 @@ import { cva } from "class-variance-authority";
 import { cn } from "../../lib/utils.js";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-soft hover:bg-brand-blueDark hover:-translate-y-0.5",
-        outline: "border border-brand-line bg-white text-brand-navy hover:bg-brand-mist",
-        ghost: "text-brand-navy hover:bg-brand-mist",
+        primary: "bg-primary text-white shadow-soft hover:bg-brand-primaryHover active:bg-brand-primaryActive",
+        default: "bg-primary text-white shadow-soft hover:bg-brand-primaryHover active:bg-brand-primaryActive",
+        secondary: "border border-brand-line bg-white text-brand-ink hover:bg-brand-primarySoft",
+        outline: "border border-brand-line bg-white text-brand-ink hover:bg-brand-primarySoft",
+        ghost: "text-brand-ink hover:bg-brand-primarySoft",
+        danger: "bg-brand-danger text-white hover:bg-red-700 active:bg-red-800",
       },
       size: {
-        default: "h-11 px-6",
-        sm: "h-9 px-4 text-xs",
-        lg: "h-12 px-8 text-base",
-        icon: "h-10 w-10",
+        sm: "h-11 px-4 text-sm",
+        md: "h-11 px-5 text-sm",
+        default: "h-11 px-5 text-sm",
+        lg: "h-12 px-7 text-base",
+        icon: "h-11 w-11",
       },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "primary", size: "md" },
   }
 );
 

@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "../firebase.js";
 import {
   ArrowRight,
   CheckCircle2,
@@ -9,16 +7,17 @@ import {
   MapPin,
   MessageSquareText,
   Search,
+  SearchX,
   ShieldCheck,
   Star,
 } from "lucide-react";
 import { PORTUGAL_CITIES } from "../data/cities.js";
 import { apiBase, readJson, formatPrice } from "../lib/api.js";
-import { NotificationBell } from "../components/NotificationCenter.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { Input } from "../components/ui/input.jsx";
 import { Card, CardContent, CardFooter } from "../components/ui/card.jsx";
 import { Badge } from "../components/ui/badge.jsx";
+import EmptyState from "../components/ui/empty-state.jsx";
 
 const CITIES = PORTUGAL_CITIES.flatMap((group) => group.cities);
 
@@ -106,16 +105,6 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [formQ, setFormQ] = useState(q);
   const [formZona, setFormZona] = useState(zona);
-  const [authUser, setAuthUser] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setAuthUser(currentUser);
-      setAuthReady(true);
-    });
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     fetch(`${apiBase}/categories`)
@@ -183,66 +172,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white font-sans text-brand-ink [&_a]:no-underline">
-      <header className="w-full border-b border-brand-line bg-white">
-        <div className="container flex h-16 items-center justify-between gap-4">
-          <Link to="/" className="font-display text-xl font-extrabold tracking-tight text-brand-navy">
-            servi<span className="text-brand-purple">perto</span>
-          </Link>
-          <nav className="flex items-center gap-1 text-sm sm:gap-3" aria-label="Navegação principal">
-            {authReady && !authUser && (
-              <>
-                <Link
-                  to="/servicos"
-                  className="hidden rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist md:inline-flex"
-                >
-                  Juntar como profissional
-                </Link>
-                <Link to="/conta" className="rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist">
-                  Entrar
-                </Link>
-                <Button asChild size="sm" className="bg-brand-purple hover:bg-brand-purpleDark">
-                  <Link to="/conta">Registar</Link>
-                </Button>
-              </>
-            )}
-            {authUser && (
-              <>
-                <Link to="/pedidos" className="rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist">
-                  Os meus pedidos
-                </Link>
-                <Link
-                  to="/servicos"
-                  className="hidden rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist md:inline-flex"
-                >
-                  Os meus serviços
-                </Link>
-                <Link
-                  to="/conta"
-                  className="max-w-[160px] truncate rounded-full px-3 py-2 font-medium text-brand-navy hover:bg-brand-mist"
-                >
-                  {authUser.displayName?.trim() || authUser.email?.split("@")[0] || "A minha conta"}
-                </Link>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={async () => {
-                    try {
-                      await signOut(auth);
-                    } catch (erro) {
-                      console.error("Erro ao terminar sessão:", erro);
-                    }
-                  }}
-                >
-                  Sair
-                </Button>
-              </>
-            )}
-            <NotificationBell />
-          </nav>
-        </div>
-      </header>
-
       <main>
         <section className="bg-white">
           <div className="container grid items-center gap-12 py-14 lg:grid-cols-[1.05fr_.95fr] lg:py-20">
@@ -515,9 +444,12 @@ export default function HomePage() {
             {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
             {!loading && !error && resultado.items.length === 0 && (
-              <div className="mt-8 rounded-2xl border border-dashed border-brand-line bg-white p-10 text-center text-brand-muted">
-                Não encontrámos serviços com estes filtros. Experimenta outra pesquisa.
-              </div>
+              <EmptyState
+                icon={SearchX}
+                title="Sem resultados"
+                text="Não encontrámos serviços com estes filtros. Experimenta outra pesquisa."
+                className="mt-8"
+              />
             )}
 
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -588,14 +520,6 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-
-      <footer className="border-t border-brand-line bg-white">
-        <div className="container flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-brand-muted">
-          <span className="font-display font-extrabold text-brand-navy">serviperto</span>
-          <span>Serviços locais, pessoas de confiança.</span>
-          <span>© {new Date().getFullYear()} ServiPerto</span>
-        </div>
-      </footer>
     </div>
   );
 }

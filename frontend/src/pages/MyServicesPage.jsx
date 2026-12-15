@@ -8,6 +8,7 @@ import ServiceForm from "../components/ServiceForm.jsx";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
+import EmptyState from "../components/ui/empty-state.jsx";
 
 export default function MyServicesPage() {
   const [user, setUser] = useState(null);
@@ -186,10 +187,12 @@ export default function MyServicesPage() {
         </p>
 
         {!loading && !error && services.length === 0 && (
-          <div className="mt-4 rounded-2xl border border-dashed border-brand-line bg-white p-10 text-center">
-            <BriefcaseBusiness className="mx-auto h-8 w-8 text-brand-purpleDark" />
-            <p className="mt-3 text-sm text-brand-muted">Ainda não publicaste serviços. Cria o teu primeiro serviço.</p>
-          </div>
+          <EmptyState
+            icon={BriefcaseBusiness}
+            title="Sem serviços"
+            text="Ainda não publicaste serviços. Cria o teu primeiro serviço."
+            className="mt-4"
+          />
         )}
 
         <div className="mt-4 space-y-4">
