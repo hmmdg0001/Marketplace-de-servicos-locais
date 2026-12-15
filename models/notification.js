@@ -5,7 +5,7 @@ const Schema = mongoose.Schema;
 const notificationSchema = new Schema(
   {
     userId: { type: String, required: true, index: true },
-    tipo: { type: String, enum: ['pedido', 'mensagem'], required: true },
+    tipo: { type: String, enum: ['pedido', 'mensagem', 'estado'], required: true },
     titulo: { type: String, required: true },
     texto: { type: String, required: true },
     pedidoId: { type: Schema.Types.ObjectId, ref: 'Order', required: true },

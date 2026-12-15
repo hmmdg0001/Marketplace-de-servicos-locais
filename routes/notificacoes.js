@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { requireAuth } = require('../config/firebase');
 const Notification = require('../models/notification');
@@ -20,6 +21,9 @@ router.get('/', requireAuth, async (req, res) => {
 // PATCH /api/notificacoes/:id/lida - Marcar uma como lida.
 router.patch('/:id/lida', requireAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'Notificação não encontrada' });
+    }
     const item = await Notification.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.uid },
       { $set: { lida: true } },

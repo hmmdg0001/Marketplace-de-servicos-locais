@@ -16,7 +16,8 @@ router.post('/login', async (req, res) => {
     // o updateProfile). Nesse caso usamos a parte antes do @ do email, para o
     // MongoDB nunca receber um nome vazio.
     const emailPrefix = String(decoded.email || 'utilizador').split('@')[0];
-    const displayName = String(name || decoded.name || emailPrefix).trim() || emailPrefix;
+    const nomeVindo = String(name || decoded.name || '').trim();
+    const displayName = nomeVindo || emailPrefix;
 
     // Upsert atómico: o registo e o onAuthStateChanged podem sincronizar
     // ao mesmo tempo, e assim nunca há utilizadores duplicados.
@@ -26,12 +27,24 @@ router.post('/login', async (req, res) => {
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
-    // Se o nome ficou vazio (token emitido antes do updateProfile),
-    // completa agora com o nome que veio do browser.
-    if (!user.name && displayName) {
-      user.name = displayName;
-      await user.save();
+    // Se o nome guardado for só o prefixo do email e vier um nome a sério, atualiza.
+    // O mesmo para o email do token, desde que não colida com outra conta.
+    let alterado = false;
+    const prefixoGuardado = String(user.email || decoded.email || '').split('@')[0];
+    if (nomeVindo && (!user.name || user.name === prefixoGuardado) && user.name !== nomeVindo) {
+      user.name = nomeVindo;
+      alterado = true;
     }
+    if (decoded.email && user.email !== decoded.email) {
+      const colide = await User.findOne({ email: decoded.email, uid: { $ne: decoded.uid } })
+        .select('_id')
+        .lean();
+      if (!colide) {
+        user.email = decoded.email;
+        alterado = true;
+      }
+    }
+    if (alterado) await user.save();
 
     res.json({
       message: 'Login bem-sucedido',

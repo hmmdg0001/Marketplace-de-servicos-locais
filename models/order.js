@@ -28,6 +28,7 @@ const historicoSchema = new Schema(
 const orderSchema = new Schema(
   {
     servicoId: { type: Schema.Types.ObjectId, ref: 'Service', required: true, index: true },
+    servicoTitulo: { type: String, default: '' },
     clienteId: { type: String, required: true, index: true },
     prestadorId: { type: String, required: true, index: true },
     descricao: { type: String, required: true },

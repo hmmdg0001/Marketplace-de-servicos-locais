@@ -11,26 +11,59 @@ export default function OrderChat({ orderId, user }) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+  const [temAnteriores, setTemAnteriores] = useState(false);
+  const [aCarregarAnteriores, setACarregarAnteriores] = useState(false);
   const listaRef = useRef(null);
 
-  async function carregar() {
+  function fundirMensagens(atuais, novas) {
+    const porId = new Map(atuais.map((m) => [String(m._id), m]));
+    for (const mensagem of novas) porId.set(String(mensagem._id), mensagem);
+    return [...porId.values()].sort((a, b) => {
+      const diferenca = new Date(a.criadoEm) - new Date(b.criadoEm);
+      return diferenca !== 0 ? diferenca : String(a._id).localeCompare(String(b._id));
+    });
+  }
+
+  async function carregarMaisNovas() {
     try {
       const token = await user.getIdToken();
-      const res = await fetch(`${apiBase}/orders/${orderId}/mensagens`, {
+      const res = await fetch(`${apiBase}/orders/${orderId}/mensagens?limite=100`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await readJson(res);
       if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao carregar mensagens"));
-      setMensagens(Array.isArray(data) ? data : []);
+      setTemAnteriores(res.headers.get("x-tem-mensagens-anteriores") === "true");
+      setMensagens((prev) => fundirMensagens(prev, Array.isArray(data) ? data : []));
     } catch (err) {
       // Nas atualizações em segundo plano não inundamos o ecrã com erros.
       console.error("Erro ao carregar mensagens:", err);
     }
   }
 
+  async function carregarAnteriores() {
+    if (!mensagens.length || aCarregarAnteriores) return;
+    setACarregarAnteriores(true);
+    setErro("");
+    try {
+      const token = await user.getIdToken();
+      const params = new URLSearchParams({ limite: "100", antes: String(mensagens[0]._id) });
+      const res = await fetch(`${apiBase}/orders/${orderId}/mensagens?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(apiErrorMessage(res, data, "Erro ao carregar mensagens anteriores"));
+      setTemAnteriores(res.headers.get("x-tem-mensagens-anteriores") === "true");
+      setMensagens((prev) => fundirMensagens(prev, Array.isArray(data) ? data : []));
+    } catch (err) {
+      setErro(err.message || "Erro ao carregar mensagens anteriores.");
+    } finally {
+      setACarregarAnteriores(false);
+    }
+  }
+
   useEffect(() => {
-    carregar();
-    const intervalo = setInterval(carregar, 5000);
+    carregarMaisNovas();
+    const intervalo = setInterval(carregarMaisNovas, 5000);
     return () => clearInterval(intervalo);
   }, [orderId, user]);
 
@@ -60,7 +93,7 @@ export default function OrderChat({ orderId, user }) {
         throw erro;
       }
       setTexto("");
-      await carregar();
+      await carregarMaisNovas();
     } catch (err) {
       setErro(
         err.code === "EMAIL_NAO_VERIFICADO"
@@ -81,6 +114,14 @@ export default function OrderChat({ orderId, user }) {
             {mensagens.length} {mensagens.length === 1 ? "mensagem" : "mensagens"}
           </span>
         </div>
+
+        {temAnteriores && mensagens.length > 0 && (
+          <div className="mt-4">
+            <Button type="button" variant="outline" size="sm" onClick={carregarAnteriores} disabled={aCarregarAnteriores}>
+              {aCarregarAnteriores ? "A carregar…" : "Ver mensagens anteriores"}
+            </Button>
+          </div>
+        )}
 
         <div ref={listaRef} className="mt-5 max-h-96 space-y-3 overflow-y-auto pr-1">
           {mensagens.length === 0 ? (

@@ -12,7 +12,8 @@ const Message = require('../models/message');
 const Notification = require('../models/notification');
 const Slot = require('../models/slot');
 const { calcularDuracao } = require('../utils/duracao');
-const { dentroDaJanela, blocosDe15, ESTADOS_BLOQUEIO } = require('../utils/agenda');
+const { validarInicio, diaEmLisboa, blocosDe15, ESTADOS_BLOQUEIO } = require('../utils/agenda');
+const { ErroValidacao } = require('../utils/validacao');
 
 // Máquina de estados do pedido. "por" indica quem pode executar a ação.
 const TRANSICOES = {
@@ -62,7 +63,15 @@ async function hidratar(pedidos) {
             preco: servico.preco,
             categoria,
           }
-        : null,
+        : pedido.servicoTitulo
+          ? {
+              _id: pedido.servicoId,
+              titulo: pedido.servicoTitulo,
+              zona: '',
+              preco: pedido.preco,
+              categoria: null,
+            }
+          : null,
       cliente: {
         uid: pedido.clienteId,
         nome: nomePorUid.get(pedido.clienteId) || 'Cliente',
@@ -90,13 +99,21 @@ async function eAdmin(uid) {
   return utilizador?.role === 'admin';
 }
 
-// Participantes que devem receber um aviso (o remetente nunca recebe o dele).
-async function destinatariosAviso(pedido, remetenteUid) {
-  const uids = new Set([pedido.clienteId, pedido.prestadorId].filter(Boolean));
-  uids.delete(remetenteUid);
-  const admins = await User.find({ role: 'admin' }).select('uid').lean();
-  admins.forEach((admin) => uids.add(admin.uid));
-  return [...uids];
+// Participantes que devem receber um aviso sobre uma ação do remetente.
+// Um participante só avisa a outra parte; um admin (suporte) avisa os dois participantes.
+function destinatariosAviso(pedido, remetenteUid) {
+  if (remetenteUid === pedido.clienteId) return [pedido.prestadorId].filter(Boolean);
+  if (remetenteUid === pedido.prestadorId) return [pedido.clienteId].filter(Boolean);
+  return [pedido.clienteId, pedido.prestadorId].filter(Boolean);
+}
+
+async function registarNotificacoes(itens, contexto) {
+  if (!itens.length) return;
+  try {
+    await Notification.insertMany(itens);
+  } catch (erro) {
+    console.error(`Erro ao criar notificações (${contexto}):`, erro.message);
+  }
 }
 
 // GET /api/orders - Pedidos em que o utilizador é cliente ou prestador.
@@ -153,22 +170,12 @@ router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
     const servicoId = body.servicoId;
     const descricao = String(body.descricao || '').trim();
     const morada = String(body.morada || '').trim();
-    const dataDesejada = new Date(body.dataDesejada);
 
     if (!mongoose.isValidObjectId(servicoId)) {
       return res.status(400).json({ error: 'Serviço inválido' });
     }
     if (!descricao) return res.status(400).json({ error: 'Descreve o trabalho que precisas' });
     if (!morada) return res.status(400).json({ error: 'Indica a morada do serviço' });
-    if (Number.isNaN(dataDesejada.getTime())) {
-      return res.status(400).json({ error: 'Indica uma data válida' });
-    }
-
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    if (dataDesejada < hoje) {
-      return res.status(400).json({ error: 'Escolhe uma data a partir de hoje' });
-    }
 
     const servico = await Service.findById(servicoId).lean();
     if (!servico) return res.status(404).json({ error: 'Serviço não encontrado' });
@@ -179,19 +186,33 @@ router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
 
     // A duração é sempre calculada no backend, a partir das regras do serviço.
     const parametrosTempo = req.body.parametrosTempo || {};
-    const duracao = calcularDuracao(
-      servico.regras_tempo || { tipo: 'fixo', tempo_base: 60 },
-      parametrosTempo
-    );
+    let duracao;
+    let inicio;
+    let fim;
+    try {
+      duracao = calcularDuracao(
+        servico.regras_tempo || { tipo: 'fixo', tempo_base: 60 },
+        parametrosTempo
+      );
+      inicio = validarInicio(req.body.inicio, duracao.tempoTotal);
 
-    const inicio = new Date(req.body.inicio);
-    if (Number.isNaN(inicio.getTime())) {
-      return res.status(400).json({ error: 'Escolhe um horário válido para o serviço' });
+      const dataDesejadaValor = body.dataDesejada;
+      const dataDesejadaDia =
+        typeof dataDesejadaValor === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dataDesejadaValor)
+          ? dataDesejadaValor.slice(0, 10)
+          : diaEmLisboa(new Date(dataDesejadaValor));
+
+      if (!dataDesejadaDia) {
+        throw new ErroValidacao('Indica uma data válida');
+      }
+      if (dataDesejadaDia !== diaEmLisboa(inicio)) {
+        throw new ErroValidacao('A data desejada não corresponde ao horário escolhido');
+      }
+
+      fim = new Date(inicio.getTime() + duracao.tempoTotal * 60 * 1000);
+    } catch (erro) {
+      return res.status(erro.statusCode || 400).json({ error: erro.message });
     }
-    if (!dentroDaJanela(inicio, duracao.tempoTotal)) {
-      return res.status(400).json({ error: 'O horário tem de ser num dia útil entre as 09h e as 18h' });
-    }
-    const fim = new Date(inicio.getTime() + duracao.tempoTotal * 60 * 1000);
 
     // O mesmo prestador não pode ter dois serviços a sobrepor-se...
     const conflitoPrestador = await Order.findOne({
@@ -219,6 +240,7 @@ router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
 
     const pedido = await Order.create({
       servicoId: servico._id,
+      servicoTitulo: servico.titulo,
       clienteId: req.user.uid,
       prestadorId: servico.prestadorId,
       descricao,
@@ -252,18 +274,20 @@ router.post('/', requireAuth, requireEmailVerified, async (req, res) => {
         }))
       );
     } catch (erro) {
+      await Slot.deleteMany({ pedidoId: pedido._id });
       await Order.deleteOne({ _id: pedido._id });
       return res.status(409).json({ error: 'Esse horário já foi reservado. Escolhe outro.' });
     }
 
-    await Notification.insertMany(
-      (await destinatariosAviso(pedido, req.user.uid)).map((uid) => ({
+    await registarNotificacoes(
+      destinatariosAviso(pedido, req.user.uid).map((uid) => ({
         userId: uid,
         tipo: 'pedido',
         titulo: 'Novo pedido de serviço',
         texto: `${autor?.name || 'Um cliente'} pediu “${servico.titulo}”.`,
         pedidoId: pedido._id,
-      }))
+      })),
+      'novo pedido'
     );
 
     res.status(201).json(await pedidoHidratado(pedido._id));
@@ -347,7 +371,41 @@ router.post('/:id/transicoes', requireAuth, async (req, res) => {
       await Slot.deleteMany({ pedidoId: atualizado._id });
     }
 
-    res.json(await pedidoHidratado(atualizado._id));
+    const hidratado = await pedidoHidratado(atualizado._id);
+    const tituloServico = hidratado?.servico?.titulo || atualizado.servicoTitulo || 'o pedido';
+    const textosTransicao = {
+      aceitar: ['Pedido aceite', `O prestador aceitou o pedido “${tituloServico}”.`],
+      recusar: ['Pedido recusado', `O prestador recusou o pedido “${tituloServico}”.`],
+      iniciar: ['Execução iniciada', `O prestador iniciou a execução de “${tituloServico}”.`],
+      concluir: ['Conclusão comunicada', `O prestador comunicou a conclusão de “${tituloServico}”.`],
+      confirmar: ['Pedido concluído', `O cliente confirmou a conclusão de “${tituloServico}”.`],
+      cancelar:
+        papel === 'prestador'
+          ? ['Pedido cancelado', `O prestador cancelou o pedido “${tituloServico}”.`]
+          : ['Pedido cancelado', `O cliente cancelou o pedido “${tituloServico}”.`],
+    };
+    const [tituloNotificacao, textoNotificacao] = textosTransicao[acao] || [
+      'Pedido atualizado',
+      `O pedido “${tituloServico}” mudou para ${transicao.para}.`,
+    ];
+    const destinatarioTransicao = papel === 'prestador' ? atualizado.clienteId : atualizado.prestadorId;
+
+    await registarNotificacoes(
+      destinatarioTransicao
+        ? [
+            {
+              userId: destinatarioTransicao,
+              tipo: 'estado',
+              titulo: tituloNotificacao,
+              texto: textoNotificacao,
+              pedidoId: atualizado._id,
+            },
+          ]
+        : [],
+      `transição ${acao}`
+    );
+
+    res.json(hidratado);
   } catch (error) {
     console.error('Erro ao atualizar pedido:', error.message);
     res.status(500).json({ error: 'Erro ao atualizar pedido' });
@@ -438,16 +496,44 @@ async function pedidoDoParticipante(req) {
   return pedido;
 }
 
-// GET /api/orders/:id/mensagens - Conversa do pedido.
+// GET /api/orders/:id/mensagens - Conversa do pedido (mais recentes primeiro na query, cronológico na resposta).
+// ?limite=100 (máx. 200) e paginação por cursor ?antes=<id da mensagem mais antiga recebida>.
 router.get('/:id/mensagens', requireAuth, async (req, res) => {
   try {
     const pedido = await pedidoDoParticipante(req);
     if (!pedido) return res.status(404).json({ error: 'Pedido não encontrado ou sem acesso' });
 
-    const mensagens = await Message.find({ pedidoId: pedido._id })
-      .sort({ createdAt: 1 })
-      .limit(200)
+    const limiteBruto = req.query.limite ?? req.query.limit;
+    let limite = 100;
+    if (limiteBruto !== undefined) {
+      limite = Number(limiteBruto);
+      if (!Number.isInteger(limite) || limite <= 0) {
+        return res.status(400).json({ error: 'Limite inválido' });
+      }
+      limite = Math.min(limite, 200);
+    }
+
+    const filtro = { pedidoId: pedido._id };
+    if (req.query.antes !== undefined) {
+      if (!mongoose.isValidObjectId(req.query.antes)) {
+        return res.status(400).json({ error: 'Cursor de mensagens inválido' });
+      }
+      const cursor = await Message.findOne({ _id: req.query.antes, pedidoId: pedido._id })
+        .select('createdAt _id')
+        .lean();
+      if (!cursor) return res.status(400).json({ error: 'Cursor de mensagens inválido' });
+      filtro.$or = [
+        { createdAt: { $lt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
+      ];
+    }
+
+    const recentes = await Message.find(filtro)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limite + 1)
       .lean();
+    const temAnteriores = recentes.length > limite;
+    const mensagens = recentes.slice(0, limite).reverse();
 
     const uids = [...new Set(mensagens.map((m) => m.remetenteUid))];
     const utilizadores = await User.find({ uid: { $in: uids } }).select('uid name role').lean();
@@ -458,6 +544,7 @@ router.get('/:id/mensagens', requireAuth, async (req, res) => {
       ])
     );
 
+    res.set('X-Tem-Mensagens-Anteriores', String(temAnteriores));
     res.json(
       mensagens.map((mensagem) => ({
         _id: mensagem._id,
@@ -496,14 +583,15 @@ router.post('/:id/mensagens', requireAuth, requireEmailVerified, async (req, res
 
     const nomeRemetente = ehAdmin ? 'Administração (suporte)' : req.user.name || 'Participante';
 
-    await Notification.insertMany(
-      (await destinatariosAviso(pedido, req.user.uid)).map((uid) => ({
+    await registarNotificacoes(
+      destinatariosAviso(pedido, req.user.uid).map((uid) => ({
         userId: uid,
         tipo: 'mensagem',
         titulo: 'Nova mensagem no pedido',
         texto: `${nomeRemetente}: ${texto.slice(0, 120)}`,
         pedidoId: pedido._id,
-      }))
+      })),
+      'mensagem'
     );
 
     res.status(201).json({

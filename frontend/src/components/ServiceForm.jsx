@@ -153,28 +153,63 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
     return resultado;
   }
 
+  function montarRegrasTempoValidado() {
+    const tempoBase = Number(regras.tempo_base);
+    if (String(regras.tempo_base ?? "").trim() === "" || !Number.isFinite(tempoBase) || tempoBase <= 0 || tempoBase > 540) {
+      throw new Error("O tempo base tem de ser um número entre 1 e 540 minutos");
+    }
+
+    const regrasTempo = { tipo: regras.tipo, tempo_base: tempoBase };
+    if (regras.tipo === "por_m2") {
+      const fator = Number(regras.fator);
+      if (String(regras.fator ?? "").trim() === "" || !Number.isFinite(fator) || fator <= 0) {
+        throw new Error("Indica um fator por m² maior do que zero");
+      }
+      regrasTempo.fator = fator;
+    }
+    if (regras.tipo === "opcoes") {
+      regrasTempo.opcoes = opcoesParaObjeto(regras.opcoesTexto);
+      for (const [nome, minutos] of Object.entries(regrasTempo.opcoes)) {
+        if (minutos < 0) throw new Error(`A opção ${nome} não pode ter minutos negativos`);
+        if (tempoBase + minutos > 540) throw new Error("A duração total não pode exceder 540 minutos");
+      }
+    }
+    return regrasTempo;
+  }
+
+  function validarCamposPrincipais() {
+    if (valores.titulo.trim().length === 0) throw new Error("Título obrigatório");
+    if (valores.titulo.trim().length > 120) throw new Error("O título não pode exceder 120 caracteres");
+    if (valores.descricao.trim().length > 3000) throw new Error("A descrição não pode exceder 3000 caracteres");
+    if (!valores.categoriaId) throw new Error("Escolhe uma categoria");
+    if (!valores.zona) throw new Error("Escolhe a tua cidade");
+
+    const precoTexto = String(valores.preco ?? "").trim();
+    const preco = Number(precoTexto);
+    if (precoTexto === "" || !Number.isFinite(preco) || preco < 0 || preco > 100000) {
+      throw new Error("O preço tem de ser um número entre 0 e 100000");
+    }
+    return preco;
+  }
+
   async function guardar(event) {
     event.preventDefault();
     setErro("");
     setBusy(true);
     try {
+      const precoValido = validarCamposPrincipais();
+      const regrasTempo = montarRegrasTempoValidado();
       if (imagens.length + novas.length === 0) {
         throw new Error("Adiciona pelo menos uma fotografia antes de publicar.");
       }
       const enviadas = await enviarNovasImagens();
       const token = await user.getIdToken();
-      const regrasTempo = {
-        tipo: regras.tipo,
-        tempo_base: Number(regras.tempo_base || 0),
-      };
-      if (regras.tipo === "por_m2") regrasTempo.fator = Number(regras.fator || 0);
-      if (regras.tipo === "opcoes") regrasTempo.opcoes = opcoesParaObjeto(regras.opcoesTexto);
 
       const corpo = {
         titulo: valores.titulo,
         descricao: valores.descricao,
         categoriaId: valores.categoriaId,
-        preco: Number(valores.preco || 0),
+        preco: precoValido,
         zona: valores.zona,
         imagens: [...imagens, ...enviadas].slice(0, MAX_IMAGENS),
         regras_tempo: regrasTempo,
@@ -256,11 +291,11 @@ export default function ServiceForm({ user, categories, servico, onSaved, onCanc
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={rotulo}>
             Título do serviço
-            <Input type="text" value={valores.titulo} onChange={(event) => campo("titulo", event.target.value)} className={campoClasse} required />
+            <Input type="text" maxLength={120} value={valores.titulo} onChange={(event) => campo("titulo", event.target.value)} className={campoClasse} required />
           </label>
           <label className={rotulo}>
             Descrição
-            <Input type="text" value={valores.descricao} onChange={(event) => campo("descricao", event.target.value)} placeholder="Descreve o serviço" className={campoClasse} />
+            <Input type="text" maxLength={3000} value={valores.descricao} onChange={(event) => campo("descricao", event.target.value)} placeholder="Descreve o serviço" className={campoClasse} />
           </label>
           <label className={rotulo}>
             Categoria
