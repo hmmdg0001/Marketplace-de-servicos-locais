@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Plus } from "lucide-react";
 import { auth } from "../firebase.js";
-import { apiBase, readJson, apiErrorMessage, formatPrice } from "../lib/api.js";
+import { apiBase, readJson, apiErrorMessage } from "../lib/api.js";
 import ServiceForm from "../components/ServiceForm.jsx";
+import ServiceCard from "../components/ServiceCard.jsx";
 import { Button } from "../components/ui/button.jsx";
-import { Badge } from "../components/ui/badge.jsx";
-import { Card, CardContent } from "../components/ui/card.jsx";
 import EmptyState from "../components/ui/empty-state.jsx";
 
 export default function MyServicesPage() {
@@ -195,65 +194,22 @@ export default function MyServicesPage() {
           />
         )}
 
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
           {services.map((svc) => (
-            <Card key={svc._id} className="p-5">
-              <CardContent className="flex flex-wrap items-center gap-5 p-0">
-                {svc.imagens?.[0] ? (
-                  <img src={svc.imagens[0]} alt="" className="h-20 w-24 shrink-0 rounded-xl object-cover" loading="lazy" />
-                ) : (
-                  <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-xl bg-brand-mist text-brand-muted">✳</div>
-                )}
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-lg font-bold text-brand-navy">{svc.titulo || svc.title}</h2>
-                    <Badge variant={svc.ativo === false ? "outline" : "success"}>
-                      {svc.ativo === false ? "Desativado" : "Ativo"}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-brand-purpleDark">
-                    {svc.categoria?.nome || "Serviço"}
-                  </p>
-                  {(svc.descricao || svc.description) && (
-                    <p className="mt-1 line-clamp-2 text-sm text-brand-muted">{svc.descricao || svc.description}</p>
-                  )}
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-muted">
-                    {svc.zona && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5 text-brand-purpleDark" /> {svc.zona}</span>}
-                    {(svc.preco > 0 || svc.price > 0) && <strong className="text-brand-navy">{formatPrice(svc.preco || svc.price)}</strong>}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="outline" type="button" onClick={() => handleToggleAtivo(svc)} disabled={busy}>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> {svc.ativo === false ? "Ativar" : "Desativar"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    type="button"
-                    onClick={() => {
-                      setFormulario({ servico: svc });
-                      setNotice({ text: "", kind: "success" });
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    disabled={busy}
-                  >
-                    <Pencil className="h-3.5 w-3.5" /> Editar
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    type="button"
-                    className="text-red-700 hover:bg-red-50"
-                    onClick={() => handleDelete(svc)}
-                    disabled={busy}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Apagar
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <ServiceCard
+              key={svc._id}
+              servico={svc}
+              gestao={{
+                busy,
+                onToggle: () => handleToggleAtivo(svc),
+                onEditar: () => {
+                  setFormulario({ servico: svc });
+                  setNotice({ text: "", kind: "success" });
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                },
+                onApagar: () => handleDelete(svc),
+              }}
+            />
           ))}
         </div>
       </div>

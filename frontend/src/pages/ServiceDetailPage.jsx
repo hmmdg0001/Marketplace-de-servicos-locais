@@ -16,7 +16,7 @@ import { apiBase, readJson, apiErrorMessage, formatPrice, formatDate } from "../
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
-import { Input } from "../components/ui/input.jsx";
+import { Input, Select, Textarea } from "../components/ui/input.jsx";
 
 function hoje() {
   return new Date().toISOString().slice(0, 10);
@@ -280,8 +280,9 @@ export default function ServiceDetailPage() {
           </Link>
         </nav>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1.05fr_.95fr]">
-          <div className="overflow-hidden rounded-2xl bg-white shadow-card">
+        <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1.15fr_.85fr]">
+          <div className="min-w-0 space-y-6">
+          <div className="overflow-hidden rounded-2xl border border-brand-line bg-white shadow-card">
             {service.imagens?.length > 0 ? (
               <>
                 <img src={service.imagens[0]} alt={service.titulo} className="h-[360px] w-full object-cover md:h-[420px]" />
@@ -298,7 +299,14 @@ export default function ServiceDetailPage() {
             )}
           </div>
 
-          <div>
+          <section className="rounded-2xl border border-brand-line bg-white p-6 shadow-card md:p-8">
+            <h2 className="font-display text-xl font-bold text-brand-ink">Descrição</h2>
+            <p className="mt-3 leading-relaxed text-brand-muted">{service.descricao}</p>
+          </section>
+          </div>
+
+          <aside className="lg:sticky lg:top-24">
+            <Card className="p-6 md:p-7">
             <Badge variant="outline" className="uppercase tracking-widest text-brand-muted">
               {service.categoria?.nome || "Serviço"}
             </Badge>
@@ -324,8 +332,6 @@ export default function ServiceDetailPage() {
                 <span className="text-brand-muted">Ainda sem avaliações</span>
               )}
             </div>
-
-            <p className="mt-6 leading-relaxed text-brand-muted">{service.descricao}</p>
 
             {!service.ativo && <p className="mt-4 text-sm text-red-600">Este serviço está desativado.</p>}
 
@@ -373,13 +379,13 @@ export default function ServiceDetailPage() {
                     <>
                       <label className="block">
                         <span className="text-xs font-semibold text-brand-muted">Descrição do trabalho</span>
-                        <textarea
+                        <Textarea
                           rows={4}
                           required
                           value={dados.descricao}
                           onChange={(event) => atualizarDado("descricao", event.target.value)}
                           placeholder="Explica o que precisas, o tamanho do espaço, etc."
-                          className="mt-2 w-full rounded-lg border border-brand-line bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+                          className="mt-2"
                         />
                       </label>
                       <label className="block">
@@ -411,17 +417,17 @@ export default function ServiceDetailPage() {
                       ) : (
                         <label className="block">
                           <span className="text-xs font-semibold text-brand-muted">Opção</span>
-                          <select
+                          <Select
                             required
                             value={parametros.opcao}
                             onChange={(event) => alterarParametro("opcao", event.target.value)}
-                            className="mt-2 h-11 w-full rounded-lg border border-brand-line bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-primary"
+                            className="mt-2"
                           >
                             <option value="" disabled>Escolhe uma opção</option>
                             {Object.entries(opcoes).map(([nome]) => (
                               <option key={nome} value={nome}>{nome}</option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                       )}
                       <p className="flex items-center gap-2 rounded-xl bg-brand-mist p-4 text-sm text-brand-muted">
@@ -486,7 +492,8 @@ export default function ServiceDetailPage() {
                 </form>
               </Card>
             )}
-          </div>
+            </Card>
+          </aside>
         </div>
 
         {service.prestador?.bio && (

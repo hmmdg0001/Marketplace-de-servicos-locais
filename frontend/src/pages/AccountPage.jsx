@@ -27,7 +27,7 @@ import { PORTUGAL_CITIES } from "../data/cities.js";
 import { Button } from "../components/ui/button.jsx";
 import { Badge } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
-import { Input } from "../components/ui/input.jsx";
+import { Input, Select, Textarea } from "../components/ui/input.jsx";
 
 const apiBase = "/api";
 
@@ -481,7 +481,11 @@ export default function AccountPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleProfileUpdate} className="mt-6 space-y-4 border-t border-brand-line pt-6">
-                    <h3 className="font-display text-lg font-bold text-brand-navy">O meu perfil</h3>
+                    <h3 className="font-display text-lg font-bold text-brand-ink">O meu perfil</h3>
+                    <div className="grid gap-6 lg:grid-cols-2">
+                      <section>
+                        <h4 className="font-display text-sm font-bold text-brand-ink">Dados pessoais</h4>
+                        <div className="mt-3 space-y-4">
                     <Campo titulo="Nome">
                       <Input type="text" value={profileForm.name} onChange={(event) => setProfileField("name", event.target.value)} className="mt-2" required />
                     </Campo>
@@ -492,28 +496,36 @@ export default function AccountPage() {
                       <Input type="tel" value={profileForm.telefone} onChange={(event) => setProfileField("telefone", event.target.value)} placeholder="Opcional" className="mt-2" />
                     </Campo>
                     <Campo titulo="Concelho">
-                      <select value={profileForm.cidade} onChange={(event) => setProfileField("cidade", event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-brand-line bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-primary">
+                      <Select value={profileForm.cidade} onChange={(event) => setProfileField("cidade", event.target.value)} className="mt-2">
                         <option value="">Escolhe o teu concelho</option>
                         {PORTUGAL_CITIES.map((group) => (
                           <optgroup key={group.district} label={group.district}>
                             {group.cities.map((city) => <option key={city} value={city}>{city}</option>)}
                           </optgroup>
                         ))}
-                      </select>
+                      </Select>
                     </Campo>
+                        </div>
+                      </section>
+                      <section>
+                        <h4 className="font-display text-sm font-bold text-brand-ink">Perfil de prestador</h4>
+                        <div className="mt-3 space-y-4">
                     <Campo titulo="Sobre mim">
-                      <textarea rows={3} value={profileForm.bio} onChange={(event) => setProfileField("bio", event.target.value)} placeholder="Uma pequena apresentação para os clientes" className="mt-2 w-full rounded-lg border border-brand-line bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
+                      <Textarea rows={3} value={profileForm.bio} onChange={(event) => setProfileField("bio", event.target.value)} placeholder="Uma pequena apresentação para os clientes" className="mt-2" />
                     </Campo>
                     <Campo titulo="Zona de atendimento">
-                      <select value={profileForm.zona} onChange={(event) => setProfileField("zona", event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-brand-line bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-primary">
+                      <Select value={profileForm.zona} onChange={(event) => setProfileField("zona", event.target.value)} className="mt-2">
                         <option value="">Escolhe a zona</option>
                         {PORTUGAL_CITIES.map((group) => (
                           <optgroup key={group.district} label={group.district}>
                             {group.cities.map((city) => <option key={city} value={city}>{city}</option>)}
                           </optgroup>
                         ))}
-                      </select>
+                      </Select>
                     </Campo>
+                        </div>
+                      </section>
+                    </div>
                     <p className="text-xs text-brand-muted">A descrição e a zona aparecem na tua página de prestador.</p>
 
                     {emailVerified ? (

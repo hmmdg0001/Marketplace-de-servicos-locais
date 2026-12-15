@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { MapPin, Star } from "lucide-react";
+import { CheckCircle2, MapPin, Pencil, Star, Trash2 } from "lucide-react";
 import { formatPrice } from "../lib/api.js";
 import { Button } from "./ui/button.jsx";
+import { Badge } from "./ui/badge.jsx";
 import { Card, CardContent } from "./ui/card.jsx";
 
-export default function ServiceCard({ servico, acao = "Ver serviço" }) {
+export default function ServiceCard({ servico, acao = "Ver serviço", gestao = null }) {
   const nota = Number(servico.prestador?.mediaAvaliacoes || 0);
   const totalAvaliacoes = Number(servico.prestador?.totalAvaliacoes || 0);
   const nomePrestador = servico.prestador?.nome || "Prestador";
@@ -44,7 +45,7 @@ export default function ServiceCard({ servico, acao = "Ver serviço" }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-brand-muted">
           {totalAvaliacoes > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <Star className="h-4 w-4 fill-amber-500 text-amber-500" aria-hidden="true" />
+              <Star className="h-4 w-4 fill-brand-star text-brand-star" aria-hidden="true" />
               <strong className="font-semibold text-brand-ink">{nota.toFixed(1)}</strong>
               ({totalAvaliacoes} avaliações)
             </span>
@@ -57,12 +58,36 @@ export default function ServiceCard({ servico, acao = "Ver serviço" }) {
           </span>
         </div>
 
+        {gestao && (
+          <div className="mt-2">
+            <Badge variant={servico.ativo === false ? "outline" : "success"}>
+              {servico.ativo === false ? "Inativo" : "Ativo"}
+            </Badge>
+          </div>
+        )}
+
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
           <strong className="font-display text-lg font-extrabold text-brand-ink">{formatPrice(servico.preco)}</strong>
-          <Button asChild size="sm">
-            <Link to={`/servico/${servico._id}`}>{acao}</Link>
-          </Button>
+          {!gestao && (
+            <Button asChild size="sm">
+              <Link to={`/servico/${servico._id}`}>{acao}</Link>
+            </Button>
+          )}
         </div>
+
+        {gestao && (
+          <div className="flex flex-wrap gap-2 pt-3">
+            <Button size="sm" variant="outline" type="button" onClick={gestao.onToggle} disabled={gestao.busy}>
+              <CheckCircle2 className="h-3.5 w-3.5" /> {servico.ativo === false ? "Ativar" : "Desativar"}
+            </Button>
+            <Button size="sm" variant="outline" type="button" onClick={gestao.onEditar} disabled={gestao.busy}>
+              <Pencil className="h-3.5 w-3.5" /> Editar
+            </Button>
+            <Button size="sm" variant="outline" type="button" className="text-brand-danger hover:bg-red-50" onClick={gestao.onApagar} disabled={gestao.busy}>
+              <Trash2 className="h-3.5 w-3.5" /> Apagar
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

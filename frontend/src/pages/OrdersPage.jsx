@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { ArrowRight, CalendarDays, ClipboardList, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, Clock3, MapPin } from "lucide-react";
 import { auth } from "../firebase.js";
-import { apiBase, readJson, formatPrice, formatDate } from "../lib/api.js";
+import { apiBase, readJson, formatPrice, formatDate, formatDateTime } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
-import { Badge } from "../components/ui/badge.jsx";
+import { BadgeEstado } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
 import EmptyState from "../components/ui/empty-state.jsx";
 
@@ -18,16 +18,6 @@ const ESTADOS = [
   "Recusado",
   "Cancelado",
 ];
-
-const COR_ESTADO = {
-  Submetido: "bg-sky-50 text-sky-700",
-  Aceite: "bg-indigo-50 text-indigo-700",
-  "Em execução": "bg-amber-50 text-amber-700",
-  "Aguarda confirmação": "bg-violet-50 text-violet-700",
-  "Concluído": "bg-emerald-50 text-emerald-700",
-  Recusado: "bg-red-50 text-red-700",
-  Cancelado: "bg-slate-100 text-slate-600",
-};
 
 export default function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -210,13 +200,14 @@ export default function OrdersPage() {
                     </span>
                     <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {pedido.servico?.zona}</span>
                     <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {formatDate(pedido.dataDesejada)}</span>
+                    {pedido.inicio && (
+                      <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> {formatDateTime(pedido.inicio)}</span>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4">
-                  <Badge className={`border-transparent ${COR_ESTADO[pedido.estado] || "bg-brand-mist text-brand-muted"}`}>
-                    {pedido.estado}
-                  </Badge>
+                  <BadgeEstado estado={pedido.estado} />
                   <strong className="font-display text-brand-navy">{formatPrice(pedido.preco)}</strong>
                   <Button asChild size="sm">
                     <Link to={`/pedidos/${pedido._id}`}>Ver pedido <ArrowRight className="h-4 w-4" /></Link>

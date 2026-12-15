@@ -14,20 +14,10 @@ import {
 import { auth } from "../firebase.js";
 import { apiBase, readJson, apiErrorMessage, formatPrice, formatDate, formatDateTime } from "../lib/api.js";
 import { Button } from "../components/ui/button.jsx";
-import { Badge } from "../components/ui/badge.jsx";
+import { BadgeEstado } from "../components/ui/badge.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
 
 const ACOES_NOTA = ["recusar", "cancelar"];
-
-const COR_ESTADO = {
-  Submetido: "bg-sky-50 text-sky-700",
-  Aceite: "bg-indigo-50 text-indigo-700",
-  "Em execução": "bg-amber-50 text-amber-700",
-  "Aguarda confirmação": "bg-violet-50 text-violet-700",
-  "Concluído": "bg-emerald-50 text-emerald-700",
-  Recusado: "bg-red-50 text-red-700",
-  Cancelado: "bg-slate-100 text-slate-600",
-};
 
 function acoesDisponiveis(papel, estado) {
   if (papel === "prestador") {
@@ -251,9 +241,7 @@ export default function OrderDetailPage() {
                   {pedido.servico?.titulo || "Serviço"}
                 </h1>
               </div>
-              <Badge className={`border-transparent ${COR_ESTADO[pedido.estado] || "bg-brand-mist text-brand-muted"}`}>
-                {pedido.estado}
-              </Badge>
+              <BadgeEstado estado={pedido.estado} />
             </div>
 
             <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-brand-muted">
